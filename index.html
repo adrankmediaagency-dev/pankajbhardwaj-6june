@@ -54,6 +54,10 @@
       color:#000;text-decoration:none;border-radius:10px;font-weight:bold;transition:0.3s ease;
     }
     .join-btn:hover{background:linear-gradient(135deg,orange,gold);transform:scale(1.03);}
+    /* Locked state (grey) */
+    .join-btn.locked,.join-btn.locked:hover{
+      background:#bdbdbd;color:#555;cursor:not-allowed;transform:none;
+    }
     .disclaimer{margin-top:22px;font-size:13px;color:#555;line-height:1.6;text-align:left;}
     details{margin-top:14px;text-align:left;}
     summary{cursor:pointer;font-size:13px;color:#7a5c00;text-decoration:underline;text-align:center;list-style:none;}
@@ -102,9 +106,8 @@ src="https://www.facebook.com/tr?id=2887244224984026&ev=PageView&noscript=1"
       <li>💬 Free educational discussions on Telegram</li>
     </ul>
 
-    <a href="https://t.me/+TEI2YzKjzpE5OTRl" target="_blank" rel="noopener" class="join-btn">
-      JOIN FREE TELEGRAM CHANNEL
-    </a>
+    <!-- No href here on purpose: the link is added by script only after verification -->
+    <a id="joinBtn" class="join-btn locked" role="button" aria-disabled="true">PLEASE WAIT...</a>
 
     <div class="disclaimer">
       <strong>Disclaimer:</strong> Trading and investing in the securities market, including options, are subject to market risks and may result in loss of capital. Content on this page and the Telegram channel is for education and information only. It is not investment advice or a recommendation to buy, sell or hold any security, and no profits or returns are promised or guaranteed. Past performance does not indicate future results. Please consult a SEBI-registered investment adviser before making any investment decision.
@@ -123,5 +126,73 @@ src="https://www.facebook.com/tr?id=2887244224984026&ev=PageView&noscript=1"
 
     <div class="footer">© 2026 WAY2LAABH. All Rights Reserved.</div>
   </div>
+
+  <script>
+  (function () {
+    var btn = document.getElementById('joinBtn');
+    var LABEL_READY = 'JOIN FREE TELEGRAM CHANNEL';
+    // Link kept in pieces and only assembled after verification
+    var LINK = ['https://t.me/', '+TEI2YzKjzpE5OTRl'];
+
+    var timeOk = false, touched = false, moves = 0, unlocked = false;
+
+    // 1. Bot / headless detection
+    var ua = navigator.userAgent || '';
+    var isBot =
+      navigator.webdriver === true ||
+      /HeadlessChrome|PhantomJS|SlimerJS|Selenium|Puppeteer|Playwright|bot|crawl|spider|slurp|facebookexternalhit|Lighthouse|curl|wget|python|java\/|httpclient|scrapy/i.test(ua) ||
+      !!window.callPhantom || !!window._phantom || !!window.__nightmare ||
+      !navigator.languages || navigator.languages.length === 0;
+
+    function setLabel(t) { if (!unlocked) btn.textContent = t; }
+
+    function tryUnlock() {
+      if (unlocked || isBot || !timeOk || !touched) return;
+      unlocked = true;
+      btn.href = LINK.join('');
+      btn.target = '_blank';
+      btn.rel = 'noopener';
+      btn.removeAttribute('aria-disabled');
+      btn.classList.remove('locked');
+      btn.textContent = LABEL_READY;
+    }
+
+    // 2a. At least 3 seconds on page
+    setTimeout(function () {
+      timeOk = true;
+      if (!touched) setLabel('SCROLL OR TAP TO CONTINUE');
+      tryUnlock();
+    }, 3000);
+
+    // 2b. Real interaction: touch, scroll, keypress, or more than 5 mouse moves
+    function real(e) {
+      if (e && e.isTrusted === false) return;
+      touched = true;
+      tryUnlock();
+    }
+    var opt = { passive: true };
+    window.addEventListener('touchstart', real, opt);
+    window.addEventListener('scroll', real, opt);
+    window.addEventListener('keydown', real, opt);
+    window.addEventListener('mousemove', function (e) {
+      if (e.isTrusted === false) return;
+      if (++moves > 5) real(e);
+    }, opt);
+
+    // 4 + 5. Click guard and one verified Lead per session
+    btn.addEventListener('click', function (e) {
+      if (!unlocked || isBot || e.isTrusted !== true) {
+        e.preventDefault();
+        return;
+      }
+      var done = false;
+      try { done = sessionStorage.getItem('lead_sent') === '1'; } catch (err) {}
+      if (!done) {
+        try { sessionStorage.setItem('lead_sent', '1'); } catch (err) {}
+        if (typeof fbq === 'function') fbq('track', 'Lead');
+      }
+    });
+  })();
+  </script>
 </body>
 </html>
